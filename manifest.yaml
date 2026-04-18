@@ -1,0 +1,629 @@
+apiVersion: v1
+kind: Plugin
+metadata:
+  author: Typer_Body
+  name: Waifu!
+  repository: 'https://github.com/TyperBody/LangBot_Waifu_New'
+  version: 4.0.0
+  description:
+    en_US: "A 1:1 replica of the LangBot Peak Plugin, with more features planned. Compatible with the latest plugin system (not compatible with WEBCHAT). The latest masterpiece jointly crafted by ElvisChenML and Typer_Body - an advanced AI companion plugin featuring a multi-level memory system, character cards, narration, affection system, proactive greetings, and more."
+    zh_Hans: "LangBot巅峰插件的1:1复刻,同时完成更多的企划,兼容最新插件系统(不兼容WEBCHAT),ElvisChenML与Typer_Body共同打磨的最新力作,高级 AI 伴侣插件，具备多级记忆系统、角色卡、旁白、好感度系统、主动问候等功能。"
+  label:
+    en_US: Waifu
+    zh_Hans: Waifu
+  icon: assets/icon.svg
+spec:
+  config:
+    - name: character
+      type: string
+      label:
+        en_US: "Character Card"
+        zh_Hans: "角色卡名称"
+      description:
+        en_US: "Character card name. Use 'default' for auto (person/group template), 'off' for no preset."
+        zh_Hans: "角色卡名称。使用 default 自动选择（私聊/群聊模板），off 表示不使用预设。"
+      required: false
+      default: "default"
+    - name: character_yaml
+      type: text
+      label:
+        en_US: "Character Card YAML (WebUI Import)"
+        zh_Hans: "角色卡 YAML（WebUI 导入）"
+      description:
+        en_US: "Paste the YAML content of a character card here. When set, this overrides the character card name above and is saved as 'webui_import'. Clear this field to stop using it."
+        zh_Hans: "在此粘贴角色卡的 YAML 内容，设置后将覆盖上方的角色卡名称并保存为 webui_import。清空此字段可停止使用。"
+      required: false
+      default: ""
+    - name: llm_model
+      type: llm-model-selector
+      label:
+        en_US: "LLM Model"
+        zh_Hans: "LLM 模型"
+      description:
+        en_US: "Select the LLM model for Waifu to use. If not set, the first available model will be used."
+        zh_Hans: "选择 Waifu 使用的 LLM 模型。未设置则使用第一个可用模型。"
+      required: false
+    - name: summarization_mode
+      type: boolean
+      label:
+        en_US: "Long-term Memory"
+        zh_Hans: "长期记忆"
+      description:
+        en_US: "Enable long-term memory summarization. If disabled, conversations exceeding the limit will be truncated."
+        zh_Hans: "启用长期记忆总结。关闭则超出限制的对话将直接截断。"
+      required: false
+      default: true
+    - name: story_mode
+      type: boolean
+      label:
+        en_US: "Story Mode"
+        zh_Hans: "剧情模式"
+      description:
+        en_US: "Enable story mode (narration, value game). Only effective in private chat."
+        zh_Hans: "启用剧情模式（旁白、好感度系统）。仅私聊模式生效。"
+      required: false
+      default: false
+    - name: thinking_mode
+      type: boolean
+      label:
+        en_US: "Thinking Chain"
+        zh_Hans: "思维链"
+      description:
+        en_US: "Enable thinking chain for higher persona quality. May slightly affect response style."
+        zh_Hans: "启用思维链，提升拟人化程度。可能影响回复风格。"
+      required: false
+      default: false
+    - name: personate_mode
+      type: boolean
+      label:
+        en_US: "Persona Mode"
+        zh_Hans: "拟人化模式"
+      description:
+        en_US: "Enable persona simulation: typing delay, segmented replies."
+        zh_Hans: "启用拟人化：打字时间、分段回复。"
+      required: false
+      default: true
+    - name: jail_break_mode
+      type: select
+      label:
+        en_US: "Jail Break Mode"
+        zh_Hans: "破甲模式"
+      description:
+        en_US: "Jail break prompt injection position."
+        zh_Hans: "破甲提示注入位置。"
+      required: false
+      default: "off"
+      options:
+        - name: "off"
+          label:
+            en_US: "Off"
+            zh_Hans: "关闭"
+        - name: "before"
+          label:
+            en_US: "Before System Prompt"
+            zh_Hans: "系统提示前"
+        - name: "after"
+          label:
+            en_US: "After System Prompt"
+            zh_Hans: "系统提示后"
+        - name: "end"
+          label:
+            en_US: "End of Context"
+            zh_Hans: "上下文末尾"
+        - name: "all"
+          label:
+            en_US: "All Positions"
+            zh_Hans: "全部启用"
+    - name: short_term_memory_size
+      type: integer
+      label:
+        en_US: "Short-term Memory Size"
+        zh_Hans: "短期记忆大小"
+      description:
+        en_US: "Maximum character count for short-term conversation memory."
+        zh_Hans: "短期对话记忆的最大字符数。"
+      required: false
+      default: 2000
+    - name: response_rate
+      type: float
+      label:
+        en_US: "Group Response Rate"
+        zh_Hans: "群聊回复概率"
+      description:
+        en_US: "Probability of responding in group chat after minimum messages reached (0.0-1.0)."
+        zh_Hans: "群聊达到最小对话数后的回复概率 (0.0-1.0)。"
+      required: false
+      default: 1.0
+    - name: group_response_delay
+      type: integer
+      label:
+        en_US: "Group Response Delay (s)"
+        zh_Hans: "群聊响应延迟 (秒)"
+      description:
+        en_US: "Seconds to wait before generating group reply (message merge window)."
+        zh_Hans: "群聊生成回复前的等待秒数（消息合并窗口）。"
+      required: false
+      default: 0
+    - name: person_response_delay
+      type: integer
+      label:
+        en_US: "Private Response Delay (s)"
+        zh_Hans: "私聊响应延迟 (秒)"
+      description:
+        en_US: "Seconds to wait before generating private reply."
+        zh_Hans: "私聊生成回复前的等待秒数。"
+      required: false
+      default: 5
+    - name: proactive_greeting_enabled
+      type: boolean
+      label:
+        en_US: "Proactive Greeting"
+        zh_Hans: "主动问候"
+      description:
+        en_US: "Enable proactive greeting when user is inactive."
+        zh_Hans: "用户不活跃时启用主动问候。"
+      required: false
+      default: false
+    - name: proactive_target_type
+      type: select
+      label:
+        en_US: "Proactive Target Type"
+        zh_Hans: "主动问候目标类型"
+      description:
+        en_US: "Target type for proactive greeting."
+        zh_Hans: "主动问候的目标类型。"
+      required: false
+      default: "person"
+      options:
+        - name: "person"
+          label:
+            en_US: "Person"
+            zh_Hans: "私聊"
+        - name: "group"
+          label:
+            en_US: "Group"
+            zh_Hans: "群聊"
+    - name: proactive_target_id
+      type: string
+      label:
+        en_US: "Proactive Target ID"
+        zh_Hans: "主动问候目标 ID"
+      description:
+        en_US: "Target user/group ID for proactive greeting. Leave empty to disable."
+        zh_Hans: "主动问候的目标用户/群 ID。留空则关闭。"
+      required: false
+      default: ""
+    - name: emotion_mode
+      type: boolean
+      label:
+        en_US: "Emotion Sensing"
+        zh_Hans: "情绪感知"
+      description:
+        en_US: "Enable emotion sensing: analyze user emotions and adapt response tone accordingly."
+        zh_Hans: "启用情绪感知：分析用户情感状态，AI 自动调整回复语气和内容。"
+      required: false
+      default: true
+    - name: event_mode
+      type: boolean
+      label:
+        en_US: "Life Events"
+        zh_Hans: "生活事件"
+      description:
+        en_US: "Enable life event generation: fabricate daily activities and life details for the character."
+        zh_Hans: "启用生活事件：为角色虚构日常活动和生活细节，丰富对话话题。"
+      required: false
+      default: true
+    - name: search_mode
+      type: boolean
+      label:
+        en_US: "Web Search"
+        zh_Hans: "联网搜索"
+      description:
+        en_US: "Enable autonomous web search: AI decides when to search and injects results into context."
+        zh_Hans: "启用联网搜索：AI 自主决定是否搜索，并将搜索结果引入上下文。"
+      required: false
+      default: false
+    - name: search_api
+      type: select
+      label:
+        en_US: "Search API"
+        zh_Hans: "搜索引擎"
+      description:
+        en_US: "Search API to use for web search."
+        zh_Hans: "联网搜索使用的搜索引擎 API。"
+      required: false
+      default: "duckduckgo"
+      options:
+        - name: "duckduckgo"
+          label:
+            en_US: "DuckDuckGo (No API key)"
+            zh_Hans: "DuckDuckGo（无需 API key）"
+        - name: "bing"
+          label:
+            en_US: "Bing (API key required)"
+            zh_Hans: "Bing（需要 API key）"
+        - name: "google"
+          label:
+            en_US: "Google (API key required)"
+            zh_Hans: "Google（需要 API key）"
+    - name: search_api_key
+      type: string
+      label:
+        en_US: "Search API Key"
+        zh_Hans: "搜索 API 密钥"
+      description:
+        en_US: "API key for Bing or Google search. For Google, format: api_key:cx_id. Not needed for DuckDuckGo."
+        zh_Hans: "Bing 或 Google 搜索的 API 密钥。Google 格式：api_key:cx_id。DuckDuckGo 不需要。"
+      required: false
+      default: ""
+    - name: search_max_results
+      type: integer
+      label:
+        en_US: "Search Max Results"
+        zh_Hans: "最大搜索结果数"
+      description:
+        en_US: "Maximum number of search results to inject into context."
+        zh_Hans: "注入上下文的最大搜索结果数。"
+      required: false
+      default: 3
+    - name: search_min_interval
+      type: integer
+      label:
+        en_US: "Search Min Interval (s)"
+        zh_Hans: "最小搜索间隔 (秒)"
+      description:
+        en_US: "Minimum seconds between two web searches."
+        zh_Hans: "两次联网搜索之间的最小间隔（秒）。"
+      required: false
+      default: 60
+    - name: display_search
+      type: boolean
+      label:
+        en_US: "Display Search Results"
+        zh_Hans: "显示搜索结果"
+      description:
+        en_US: "Show web search results in replies."
+        zh_Hans: "在回复中显示联网搜索结果。"
+      required: false
+      default: false
+    # ---- Emotion / Events ----
+    - name: display_emotion
+      type: boolean
+      label:
+        en_US: "Display Emotion State"
+        zh_Hans: "显示情绪状态"
+      description:
+        en_US: "Show current emotion state in each reply."
+        zh_Hans: "在每次回复中显示当前情绪状态。"
+      required: false
+      default: false
+    - name: display_events
+      type: boolean
+      label:
+        en_US: "Display Life Events"
+        zh_Hans: "显示生活事件"
+      description:
+        en_US: "Show triggered life events in replies."
+        zh_Hans: "在回复中显示触发的生活事件。"
+      required: false
+      default: false
+    - name: event_probability
+      type: float
+      label:
+        en_US: "Event Probability"
+        zh_Hans: "事件触发概率"
+      description:
+        en_US: "Probability (0.0-1.0) of triggering a life event per conversation."
+        zh_Hans: "每次对话触发生活事件的概率（0.0-1.0）。"
+      required: false
+      default: 0.3
+    - name: special_event_probability
+      type: float
+      label:
+        en_US: "Special Event Probability"
+        zh_Hans: "特殊事件触发概率"
+      description:
+        en_US: "Probability (0.0-1.0) of triggering a special rare life event."
+        zh_Hans: "触发特殊（稀有）生活事件的概率（0.0-1.0）。"
+      required: false
+      default: 0.15
+    - name: min_event_interval
+      type: integer
+      label:
+        en_US: "Min Event Interval (s)"
+        zh_Hans: "最小事件间隔 (秒)"
+      description:
+        en_US: "Minimum seconds between two life events."
+        zh_Hans: "两次生活事件之间的最小间隔（秒）。"
+      required: false
+      default: 1800
+    # ---- Thinking Module ----
+    - name: conversation_analysis
+      type: boolean
+      label:
+        en_US: "Conversation Analysis"
+        zh_Hans: "场景分析"
+      description:
+        en_US: "Analyze conversation context for better scene understanding. May affect professional Q&A."
+        zh_Hans: "分析对话场景，提升理解能力。可能影响专业问题回答。"
+      required: false
+      default: true
+    - name: display_thinking
+      type: boolean
+      label:
+        en_US: "Display Inner Thoughts"
+        zh_Hans: "显示内心活动"
+      description:
+        en_US: "Show the character's inner thoughts in replies."
+        zh_Hans: "在回复中显示角色的内心活动。"
+      required: false
+      default: false
+    - name: analyze_max_conversations
+      type: integer
+      label:
+        en_US: "Analysis Context Count"
+        zh_Hans: "场景分析对话数"
+      description:
+        en_US: "Maximum number of conversations used for scene analysis."
+        zh_Hans: "用于生成场景分析的最大对话数量。"
+      required: false
+      default: 9
+    - name: max_thinking_words
+      type: integer
+      label:
+        en_US: "Max Thinking Words"
+        zh_Hans: "最大思考字数"
+      description:
+        en_US: "Soft limit on inner-thought word count (reflected in prompts)."
+        zh_Hans: "内心活动的字数软限制，体现于提示语中。"
+      required: false
+      default: 30
+    # ---- Memory Module ----
+    - name: retrieve_top_n
+      type: integer
+      label:
+        en_US: "Long-term Memory Retrieve N"
+        zh_Hans: "长期记忆提取数"
+      description:
+        en_US: "Number of related long-term memories retrieved each time."
+        zh_Hans: "每次提取的相关长期记忆条数。"
+      required: false
+      default: 3
+    - name: recall_once
+      type: integer
+      label:
+        en_US: "Memory Recall Per Session"
+        zh_Hans: "单次召回记忆数"
+      description:
+        en_US: "Number of long-term memories recalled into the memory pool each time."
+        zh_Hans: "每次召回到记忆池的长期记忆条数。"
+      required: false
+      default: 3
+    - name: session_memories_size
+      type: integer
+      label:
+        en_US: "Memory Pool Capacity"
+        zh_Hans: "记忆池容量"
+      description:
+        en_US: "Maximum number of entries in the active memory pool."
+        zh_Hans: "活动记忆池的最大容量。"
+      required: false
+      default: 6
+    - name: summary_max_tags
+      type: integer
+      label:
+        en_US: "Max Memory Tags"
+        zh_Hans: "最大记忆标签数"
+      description:
+        en_US: "Maximum tags per long-term memory entry."
+        zh_Hans: "每条长期记忆的最大标签数量。"
+      required: false
+      default: 30
+    # ---- Group Chat ----
+    - name: langbot_group_rule
+      type: boolean
+      label:
+        en_US: "Inherit LangBot Group Rules"
+        zh_Hans: "继承 LangBot 群规则"
+      description:
+        en_US: "When enabled, messages outside LangBot's group response rules will be ignored."
+        zh_Hans: "启用后将忽略不在 LangBot 群消息响应规则内的记录。"
+      required: false
+      default: false
+    - name: ignore_prefix
+      type: string
+      label:
+        en_US: "Ignore Prefix"
+        zh_Hans: "忽略前缀"
+      description:
+        en_US: "Comma-separated message prefixes to ignore. Messages starting with these prefixes (e.g. commands from other plugins) will not be processed as chat."
+        zh_Hans: "逗号分隔的忽略前缀。以这些前缀开头的消息（如其他插件的命令）将不会进入聊天流程。"
+      required: false
+      default: "!,！,/"
+    - name: response_min_conversations
+      type: integer
+      label:
+        en_US: "Min Messages Before Reply"
+        zh_Hans: "群聊最小触发对话数"
+      description:
+        en_US: "Minimum number of group messages before the bot considers replying."
+        zh_Hans: "群聊触发回复所需的最小消息数。"
+      required: false
+      default: 1
+    - name: blacklist
+      type: string
+      label:
+        en_US: "Blacklist (QQ IDs)"
+        zh_Hans: "屏蔽列表（QQ 号）"
+      description:
+        en_US: "Comma-separated QQ IDs to ignore (e.g. 12345,67890)."
+        zh_Hans: "逗号分隔的屏蔽 QQ 号列表（如 12345,67890）。"
+      required: false
+      default: ""
+    - name: repeat_trigger
+      type: integer
+      label:
+        en_US: "Repeat Trigger Count"
+        zh_Hans: "复读触发次数"
+      description:
+        en_US: "0 = disabled. Minimum repeat count (excluding original) to trigger echo."
+        zh_Hans: "0 为关闭复读，触发复读的最小重复次数（不含原发言）。"
+      required: false
+      default: 2
+    # ---- Persona Simulation ----
+    - name: bracket_rate
+      type: string
+      label:
+        en_US: "Bracket Rate"
+        zh_Hans: "括号添加概率"
+      description:
+        en_US: "Two comma-separated floats: probability to add （） vs （ at end of reply (e.g. 0.1,0.1)."
+        zh_Hans: "两个逗号分隔的小数：回复末尾添加 （） 和 （ 的概率（如 0.1,0.1）。"
+      required: false
+      default: "0.1,0.1"
+    - name: personate_delay
+      type: integer
+      label:
+        en_US: "Segment Reply Delay (s)"
+        zh_Hans: "分段回复间隔 (秒)"
+      description:
+        en_US: "Delay between segmented replies in seconds. 0 = auto (chars/2 per second)."
+        zh_Hans: "分段回复的发送间隔（秒）。0 表示自动（每两个字一秒）。"
+      required: false
+      default: 0
+    # ---- Story Mode (Private Chat) ----
+    - name: display_value
+      type: boolean
+      label:
+        en_US: "Display Relationship Value"
+        zh_Hans: "显示好感度数值"
+      description:
+        en_US: "Show relationship value after every reply. If off, use [attitude] command."
+        zh_Hans: "每次回复后显示好感度数值。关闭后可用命令 [态度] 查看。"
+      required: false
+      default: false
+    - name: max_narrat_words
+      type: integer
+      label:
+        en_US: "Max Narration Words"
+        zh_Hans: "最大旁白字数"
+      description:
+        en_US: "Soft limit on narration word count (reflected in prompts)."
+        zh_Hans: "旁白字数的软限制，体现于提示语中。"
+      required: false
+      default: 30
+    - name: narrat_max_conversations
+      type: integer
+      label:
+        en_US: "Narration Context Count"
+        zh_Hans: "旁白对话数"
+      description:
+        en_US: "Maximum conversations used when generating narration."
+        zh_Hans: "用于生成旁白的最大对话数量。"
+      required: false
+      default: 8
+    - name: value_game_max_conversations
+      type: integer
+      label:
+        en_US: "Value Game Context Count"
+        zh_Hans: "好感度判定对话数"
+      description:
+        en_US: "Maximum conversations used when evaluating relationship value change."
+        zh_Hans: "判定好感度变化时输入的最大对话数量。"
+      required: false
+      default: 5
+    - name: intervals
+      type: string
+      label:
+        en_US: "Narration Trigger Intervals (s)"
+        zh_Hans: "旁白触发间隔 (秒)"
+      description:
+        en_US: "Comma-separated seconds for auto narration triggers (e.g. 300,600,1800,3600). Empty = disabled."
+        zh_Hans: "逗号分隔的旁白自动触发间隔秒数（如 300,600,1800,3600）。留空禁用。"
+      required: false
+      default: ""
+    - name: continued_rate
+      type: float
+      label:
+        en_US: "Auto Continue Rate"
+        zh_Hans: "自动延续发言概率"
+      description:
+        en_US: "Probability of continuing to speak after an auto-triggered reply."
+        zh_Hans: "主动触发回复后继续发言的概率。"
+      required: false
+      default: 0.0
+    - name: continued_max_count
+      type: integer
+      label:
+        en_US: "Max Continue Count"
+        zh_Hans: "最大延续次数"
+      description:
+        en_US: "Maximum number of continued auto-replies in private chat."
+        zh_Hans: "私聊最大延续发言次数。"
+      required: false
+      default: 2
+    # ---- Proactive Greeting (extended) ----
+    - name: proactive_greeting_probability
+      type: integer
+      label:
+        en_US: "Proactive Greeting Probability (%)"
+        zh_Hans: "主动问候概率 (%)"
+      description:
+        en_US: "Probability (0-100) of sending a proactive greeting when conditions are met."
+        zh_Hans: "满足条件时主动发言的触发概率（0-100）。"
+      required: false
+      default: 50
+    - name: proactive_min_inactive_hours
+      type: float
+      label:
+        en_US: "Min Inactive Hours"
+        zh_Hans: "最小不活跃小时数"
+      description:
+        en_US: "Minimum hours of inactivity before a proactive greeting may be triggered."
+        zh_Hans: "触发主动问候所需的最小不活跃小时数。"
+      required: false
+      default: 3.0
+    - name: proactive_do_not_disturb_start
+      type: string
+      label:
+        en_US: "Do Not Disturb Start"
+        zh_Hans: "勿扰开始时间"
+      description:
+        en_US: "Start of quiet hours in 24h format (e.g. 23:00). No greeting will be sent in this period."
+        zh_Hans: "勿扰时间开始（24小时制，如 23:00），此时段内不发送主动问候。"
+      required: false
+      default: "23:00"
+    - name: proactive_do_not_disturb_end
+      type: string
+      label:
+        en_US: "Do Not Disturb End"
+        zh_Hans: "勿扰结束时间"
+      description:
+        en_US: "End of quiet hours in 24h format (e.g. 08:00)."
+        zh_Hans: "勿扰时间结束（24小时制，如 08:00）。"
+      required: false
+      default: "08:00"
+    - name: loop_time
+      type: integer
+      label:
+        en_US: "Proactive Check Interval (s)"
+        zh_Hans: "主动检查间隔 (秒)"
+      description:
+        en_US: "Seconds between each proactive greeting condition check."
+        zh_Hans: "主动问候条件检查的循环间隔（秒）。"
+      required: false
+      default: 1800
+  components:
+    EventListener:
+      fromDirs:
+      - path: components/event_listener/
+    Command:
+      fromDirs:
+      - path: components/commands/
+dependencies:
+  python:
+    - networkx
+execution:
+  python:
+    path: main.py
+    attr: WaifuPlugin

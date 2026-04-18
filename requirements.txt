@@ -1,0 +1,5 @@
+langbot-plugin
+numpy
+pyyaml
+requests
+networkx

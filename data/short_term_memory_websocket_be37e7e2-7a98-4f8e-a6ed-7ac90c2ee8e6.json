@@ -1,0 +1,10 @@
+[
+    {
+        "role": "user",
+        "content": "[26年04月18日上午01时35分]123"
+    },
+    {
+        "role": "assistant",
+        "content": "[26年04月18日上午01时35分]# 123\n\nThat's a number! 🔢\n\nIs there something specific you'd like to know or do with 123? For example:\n\n- **Math**: factorization, properties, calculations?\n- **Context**: what is this related to?\n- **Conversion**: binary, Roman numerals, etc.?\n\nLet me know how I can help!"
+    }
+]
